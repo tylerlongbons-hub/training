@@ -29,7 +29,7 @@ label.sw{display:flex;align-items:center;gap:10px;font-size:16px;min-height:48px
 <script>
 const KEY='tylerTracker_v1';let S=JSON.parse(localStorage.getItem(KEY)||'{"cleared":false,"log":{}}');
 let LCACHE=null;const save=()=>{LCACHE=null;localStorage.setItem(KEY,JSON.stringify(S))};
-const START=new Date(2026,9,14),END=new Date(2027,0,31);
+const START=new Date(2026,9,14),END=new Date(2027,1,7);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
@@ -81,7 +81,7 @@ if(k==='2026-10-16')o.notes.unshift('🎂 Happy 33rd birthday, Tyler! Go get aft
 o.ph=ph;return o}
 
 // ---- v6: Thanksgiving week, calibration week, ankle gating ----
-const ANK_START=new Date(2026,10,23),CALD=['2026-11-30','2026-12-02','2026-12-04'],MAINT=new Date(2027,0,1);
+const ANK_START=new Date(2026,10,23),CALD=['2026-12-07','2026-12-09','2026-12-11'],MAINT=new Date(2027,0,1);
 const JUMP=/jump|hop|\bbound|depth drop|a-skip|plyo/i;
 function ankleOn(){return S.ankle!==false}
 const WRIST_START=new Date(2026,10,25);
@@ -95,10 +95,22 @@ case '2026-11-25':return {t:'Full-body maintenance',rpe:'6-7',wu:[E('Easy bike',
 case '2026-11-26':return {t:'Thanksgiving 🦃 (bonus)',rest:true,opt:true,ex:[E('Walk (after the meal is perfect)',1,'20-30 min (optional)')],notes:['Happy Thanksgiving! Everything today is a bonus. Skipping won\'t break your streak.']};
 case '2026-11-27':return {t:'Rest / Day off',rest:true,off:true,ex:[],notes:['Day off. Rest up. It won\'t break your streak.']};
 case '2026-11-28':return {t:'Easy cardio + mobility',ex:[E('Easy cardio, conversational (bike, swim or incline walk)',1,'30-40 min'),E('Mobility flow',1,'10 min')],notes:['You should be able to hold a conversation the whole time.']};
-case '2026-11-29':return {t:'Rest / Easy walk',rest:true,ex:[E('Easy walk (optional)',1,'20-30 min')],notes:['Rest day. The new block starts tomorrow with calibration sessions.']};}
+case '2026-11-29':return {t:'Rest / Easy walk',rest:true,ex:[E('Easy walk (optional)',1,'20-30 min')],notes:['Rest day. This week is flexible maintenance; calibration starts Mon Dec 7.']};}
+return null}
+function flexPlan(k){const wu=[E('Easy bike',1,'5 min'),E('Leg swings',1,'10/side'),E('Walking lunges',1,'8/side'),E('Glute bridges',1,'10')];
+const ex=[E('Goblet squat',3,'10'),E('Barbell RDL',3,'10'),E('Leg curl machine (slow 3-sec lowering)',3,'8'),E('Reverse lunge (goblet hold)',2,'8/leg'),E('Seated dumbbell shoulder press (neutral grip)',2,'10'),E('Chest-supported row (machine)',3,'10'),E('Incline dumbbell press',2,'10'),E('Side plank',2,'30s/side'),E('Pallof press',2,'10/side'),E('Slow eccentric calf raises (skip if ankle hurts)',2,'12')];
+const notes=['About 40 min at moderate effort. RPE 6-7 means leave 3-4 reps in the tank. Nothing to failure.','Flexible week: any workout you get done counts toward your streak and weekly goal, and you can swap exercises freely. Log the weights — they still feed next week\'s calibration.','Calibration is next week: Mon Dec 7, Wed Dec 9 and Fri Dec 11.'];
+switch(k){
+case '2026-11-30':
+case '2026-12-02':
+case '2026-12-04':return {t:'Full-body maintenance',rpe:'6-7',flex:true,wu,ex,notes};
+case '2026-12-01':
+case '2026-12-03':return {t:'Optional easy cardio',rest:true,flex:true,ex:[E('Easy walk, bike or swim (optional)',1,'20-30 min')],notes:['Optional. Any workout you get done this week counts. Skip it if you need the rest.']};
+case '2026-12-05':return {t:'Optional easy cardio',rest:true,flex:true,ex:[E('Easy cardio, conversational (bike, swim or incline walk)',1,'30-40 min')],notes:['Optional. Any workout you get done this week counts. You should be able to hold a conversation.']};
+case '2026-12-06':return {t:'Rest / Easy walk',rest:true,flex:true,ex:[E('Easy walk (optional)',1,'20-30 min')],notes:['Rest day. Calibration starts tomorrow: Mon Dec 7, Wed Dec 9 and Fri Dec 11.']};}
 return null}
 function renameFwd(e){let n=e.n;if(/^DB RDL$/i.test(n))n='Barbell RDL';else if(/slider|stability-ball hamstring curl|stability-ball curl/i.test(n))n='Leg curl machine (slow 3-sec lowering)';else if(n==='Chest-supported row')n='Chest-supported row (machine)';else if(/^Reverse lunge$/i.test(n))n='Reverse lunge (goblet hold)';return n===e.n?e:Object.assign({},e,{n})}
-function plan(d){const k=ymd(d);let o=tgPlan(k)||plan0(d);if(o.ph==null)o.ph=d<MAINT?2:3;o.notes=o.notes?[...o.notes]:[];
+function plan(d){const k=ymd(d),src=k>='2026-12-07'?add(d,-7):d;let o=flexPlan(k)||tgPlan(k)||plan0(src);if(o.ph==null)o.ph=src<MAINT?2:3;o.notes=o.notes?[...o.notes]:[];
 if(CALD.includes(k)){o.cal=true;o.notes.unshift('🎯 <b>Calibration session.</b> For each loaded lift, work up in sets to a weight you could do for the listed reps with about 2 left in the tank (RPE 8). Never to failure, never a 1-rep max. Log each work-up set (2 extra rows are added) and tap how it felt. Your best set sets your weights from here on.')}
 if(k>='2026-11-25'){o.ex=(o.ex||[]).map(renameFwd);if(o.wu)o.wu=o.wu.map(renameFwd);o.notes=o.notes.map(n=>n.replace(/Hamstring curls: hips up, take 3-4 seconds to slide back out\.\s*/g,'Leg curl machine: 1 second up, 3 seconds down. Don\'t swing the weight. '));if(wristOn()&&!o.rest&&!o.off&&(o.wu||['Mon','Wed','Fri'].includes(DN[d.getDay()]))&&!o.notes.some(n=>/neutral grip or straps|wrist wraps\/straps/i.test(n)))o.notes.push('In the gym today: prefer a neutral grip or straps so the right wrist isn\'t loaded oddly. '+WRIST)}
 const ank=ankleOn()&&d>=ANK_START,g=e=>ank&&JUMP.test(e.n)?Object.assign({},e,{gate:1}):e;
@@ -221,7 +233,7 @@ return h+'</div>'}
 function spark(v){if(v.length<2)return '';const W=96,Hh=34,mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1;const pts=v.map((x,i)=>`${(i/(v.length-1)*(W-4)+2).toFixed(1)},${(Hh-3-(x-mn)/r*(Hh-6)).toFixed(1)}`).join(' ');return `<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}"><polyline points="${pts}" fill="none" stroke="#3ecf8e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
 function renderLifts(){const H=liftHist(),keys=LIFTS.map(x=>x[0]).filter(key=>(H[key]||[]).some(x=>x.e1>0));
 let h=`<div class="card"><h2>📈 Lifts</h2><p class="muted">Estimated 1-rep max from your best set each session (Epley: weight × (1 + reps ÷ 30)). You never test a real max.</p>`;
-if(!keys.length)h+='<p class="muted">No weights logged yet. Log weight and reps on loaded lifts and your trends show up here. Calibration week starts Mon Nov 30.</p>';
+if(!keys.length)h+='<p class="muted">No weights logged yet. Log weight and reps on loaded lifts and your trends show up here. Calibration week starts Mon Dec 7.</p>';
 keys.forEach(key=>{const lf=LIFTS.find(x=>x[0]===key),pts=H[key].filter(x=>x.e1>0),u=lf[3].ph?' lb/hand':' lb',last=pts[pts.length-1],first=pts[0],best=Math.max(...pts.map(x=>x.e1)),dl=Math.round(last.e1-first.e1);
 h+=`<div class="ex"><div class="exh"><div><b>${esc(lf[2])}</b><div class="muted">Last ${md(last.k)}: ${last.bw}${u} × ${last.br}${last.pain?' · ⚠️ pain':''}</div><div class="muted">e1RM ${Math.round(last.e1)}${u} · best ${Math.round(best)} · ${pts.length} session${pts.length>1?'s':''}${pts.length>1?` · ${dl>=0?'+':''}${dl} since ${md(first.k)}`:''}</div></div>${spark(pts.map(x=>x.e1))}</div></div>`});
 h+='</div>'+coachCard();app.innerHTML=h;bindCoach()}
@@ -231,7 +243,7 @@ const fb=()=>{ta.focus();ta.select();try{ta.setSelectionRange(0,t.length)}catch(
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()};
 const sh=$('shr');if(sh)sh.onclick=()=>{const t=coachText(),ta=$('ctx');ta.value=t;ta.hidden=false;navigator.share({title:'Training check-in',text:t}).catch(()=>{})}}
 function coachText(){const t=new Date(),td=new Date(t.getFullYear(),t.getMonth(),t.getDate()),out=[];let done=0,pl=0,days=0;
-for(let i=6;i>=0;i--){const d=add(td,-i),k=ymd(d);if(d<START||d>END)continue;days++;const o=plan(d),l=S.log[k]||{},ex=exList(o);if(!isRest(o))pl++;const dd=dayDone(k);if(dd)done++;
+for(let i=6;i>=0;i--){const d=add(td,-i),k=ymd(d);if(d<START||d>END)continue;days++;const o=plan(d),l=S.log[k]||{},ex=exList(o);if(!isRest(o))pl++;const dd=sessDone(k);if(dd)done++;
 const lines=[];ex.forEach((e,j)=>{const le=(l.ex||{})[j];if(!le)return;const lf=liftOf(e.n),sets=(le.sets||[]).filter(x=>x&&(x.w||x.r)).map(x=>(x.w?x.w+(lf&&lf.ph?'/hand':'')+'×':'')+(x.r||'?'));
 if(!le.c&&!sets.length&&!le.feel&&!le.pain)return;lines.push(`  ${le.c?'✓':'·'} ${e.n} (${e.s}×${e.r})${sets.length?': '+sets.join(', '):''}${le.feel?' ['+le.feel+']':''}${le.pain?' ⚠️PAIN':''}`)});
 const ex2=[];if(o.wu&&l.wu){ex2.push(`warm-up ${o.wu.filter((_,x)=>l.wu[x]&&l.wu[x].c).length}/${o.wu.length}`)}
@@ -308,7 +320,7 @@ function cue(n){const l=n.toLowerCase();return CUES.find(c=>l.includes(c[0]))||[
 function vurl(q){return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q+' form demo').replace(/%20/g,'+')}
 // ---- v7: streak = days the planned session/activity was completed; rest/off/bonus days are neutral ----
 function neutralDay(k){if(passDay(k))return true;const d=parse(k);if(d<START||d>END)return true;let o;try{o=plan(d)}catch(e){return true}return isRest(o)}
-function sessDone(k){const l=S.log[k];if(!l)return false;if(neutralDay(k))return false;const o=plan(parse(k)),ex=exList(o);if(l.ex&&ex.some((_,i)=>l.ex[i]&&l.ex[i].c))return true;if(o.bench&&l.bench&&(l.bench.bd||l.bench.bt))return true;return false}
+function sessDone(k){const l=S.log[k];if(!l)return false;let o;try{o=plan(parse(k))}catch(e){return false}const ex=exList(o);if(l.ex&&ex.some((_,i)=>l.ex[i]&&l.ex[i].c))return true;if(o.bench&&l.bench&&(l.bench.bd||l.bench.bt))return true;return false}
 function streak(){const t=new Date();let d=new Date(t.getFullYear(),t.getMonth(),t.getDate());if(d>END)d=new Date(END);if(!sessDone(ymd(d)))d=add(d,-1);let n=0;while(d>=START){const k=ymd(d);if(sessDone(k))n++;else if(!neutralDay(k))break;d=add(d,-1)}return n}
 // ---- Diagrams: joints {h:head,n:neck/shoulder,p:hip,k,f,k2,f2,e,a(hand),e2,a2, t:toe, t2} ----
 function stick(j,extra){const L=(a,b)=>a&&b?`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`:'';
@@ -367,11 +379,11 @@ return `${(()=>{const ph=photoHTML(name);return ph||''})()}<ul>${bul.map(b=>'<li
 
 function benchHTML(k){const b=(S.log[k]||{}).bench||{};return `<div class="card"><h2>📊 Benchmark results</h2><div class="muted">Distance (mi or km)</div><input type="text" inputmode="decimal" id="bd" value="${esc(b.bd||'')}"><div class="muted">Time (mm:ss)</div><input type="text" id="bt" value="${esc(b.bt||'')}"><div class="muted">Avg heart rate (bpm)</div><input type="text" inputmode="numeric" id="bh" value="${esc(b.bh||'')}"></div>`}
 function histCard(){const rows=Object.keys(S.log).filter(k=>S.log[k].bench&&(S.log[k].bench.bd||S.log[k].bench.bt||S.log[k].bench.bh)).sort();
-return `<div class="card"><h2>📊 Benchmark history</h2>${rows.length?rows.map(k=>{const b=S.log[k].bench;return `<div class="note" style="border-color:#4f8cff;background:#182238"><b>${k}</b>: ${esc(b.bd||'–')} dist · ${esc(b.bt||'–')} · ${esc(b.bh||'–')} bpm</div>`}).join(''):'<p class="muted">Benchmarks: Nov 7, Dec 5, Jan 2. Results show up here.</p>'}</div>`}
+return `<div class="card"><h2>📊 Benchmark history</h2>${rows.length?rows.map(k=>{const b=S.log[k].bench;return `<div class="note" style="border-color:#4f8cff;background:#182238"><b>${k}</b>: ${esc(b.bd||'–')} dist · ${esc(b.bt||'–')} · ${esc(b.bh||'–')} bpm</div>`}).join(''):'<p class="muted">Benchmarks: Nov 7, Dec 12, Jan 9. Results show up here.</p>'}</div>`}
 function isRest(o){return !!(o.rest||o.t==='Rest / Walk'||o.t.startsWith('Rest /'))}
 function dayDone(k){const l=S.log[k];if(!l||!l.ex)return false;const o=plan(parse(k));const ex=exList(o);if(!(ex.length>0&&ex.every((_,i)=>l.ex[i]&&l.ex[i].c)))return false;if(o.wu&&o.wu.length&&!(l.wu&&o.wu.every((_,i)=>l.wu[i]&&l.wu[i].c)))return false;return true}
 function weekStats(){const t=new Date();let m=add(new Date(t.getFullYear(),t.getMonth(),t.getDate()),-((t.getDay()+6)%7));let pl=0,dn=0;
-for(let i=0;i<7;i++){const d=add(m,i);if(d<START||d>END)continue;const o=plan(d);if(isRest(o))continue;if(o.soccer&&!S.cleared&&false)continue;pl++;if(dayDone(ymd(d)))dn++}return [dn,pl]}
+for(let i=0;i<7;i++){const d=add(m,i);if(d<START||d>END)continue;const o=plan(d);const k=ymd(d),did=sessDone(k);if(isRest(o)){if(did)dn++;continue}pl++;if(did)dn++}return [dn,pl]}
 function ringCard(){const[a,b]=weekStats(),f=b?a/b:0,C=2*Math.PI*30;
 return `<div class="card" style="display:flex;align-items:center;gap:14px"><svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="30" stroke="#262c3a" stroke-width="8" fill="none"/><circle cx="38" cy="38" r="30" stroke="#3ecf8e" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/><text x="38" y="43" text-anchor="middle" fill="#e8eaf0" font-size="16" font-weight="700">${a}/${b}</text></svg><div><b>Weekly goal</b><div class="muted">sessions completed vs planned this week${f>=1?' 🎉 Goal hit!':''}</div><span class="tag" style="background:#1d4d3a;color:#7ff0b8;margin-top:6px;display:inline-block" id="stk">🔥 ${streak()} day streak</span><div class="muted" style="font-size:12px">Check off a planned session to grow it. Rest days don't break it.</div></div></div>`}
 function bestStreak(){const ks=Object.keys(S.log).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&sessDone(k)).sort();let best=0,run=0;if(ks.length){let d=parse(ks[0]);const end=parse(ks[ks.length-1]);while(d<=end){const k=ymd(d);if(sessDone(k)){run++;if(run>best)best=run}else if(!neutralDay(k))run=0;d=add(d,1)}}return Math.max(best,streak())}
