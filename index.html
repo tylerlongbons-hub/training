@@ -105,13 +105,17 @@ case '2026-12-05':return {t:'Optional easy cardio',rest:true,flex:true,ex:[E('Ea
 case '2026-12-06':return {t:'Rest / Easy walk',rest:true,flex:true,ex:[E('Easy walk (optional)',1,'20-30 min')],notes:['Rest day. Calibration starts tomorrow: Mon Dec 7, Wed Dec 9 and Fri Dec 11.']};}
 return null}
 function renameFwd(e){let n=e.n;if(/^DB RDL$/i.test(n))n='Barbell RDL';else if(/slider|stability-ball hamstring curl|stability-ball curl/i.test(n))n='Leg curl machine (slow 3-sec lowering)';else if(n==='Chest-supported row')n='Chest-supported row (machine)';else if(/^Reverse lunge$/i.test(n))n='Reverse lunge (goblet hold)';return n===e.n?e:Object.assign({},e,{n})}
-function plan(d){const k=ymd(d),src=k>='2026-12-07'?add(d,-7):d;let o=flexPlan(k)||tgPlan(k)||plan0(src);if(o.ph==null)o.ph=src<MAINT?2:3;o.notes=o.notes?[...o.notes]:[];
+function planRaw(d){const k=ymd(d),src=k>='2026-12-07'?add(d,-7):d;let o=flexPlan(k)||tgPlan(k)||plan0(src);if(o.ph==null)o.ph=src<MAINT?2:3;o.notes=o.notes?[...o.notes]:[];
 if(CALD.includes(k)){o.cal=true;o.notes.unshift('🎯 <b>Calibration session.</b> For most loaded lifts, work up to a weight you could do for the listed reps with about 2 left (RPE 8). For deadlifts and RDLs, stop at RPE 7 (about 3 clean reps left) — never a grinder, and stop if form changes or it feels scary. Never to failure, never a 1-rep max. Log each work-up set (2 extra rows are added) and tap how it felt. Your best set sets your weights from here on. Low numbers are fine. We\'ll build strength and confidence slowly.')}
 if(k>='2026-11-25'){o.ex=(o.ex||[]).map(renameFwd);if(o.wu)o.wu=o.wu.map(renameFwd);o.notes=o.notes.map(n=>n.replace(/Hamstring curls: hips up, take 3-4 seconds to slide back out\.\s*/g,'Leg curl machine: 1 second up, 3 seconds down. Don\'t swing the weight. '));}
 o.notes=o.notes.filter(n=>!/ankle|wrist/i.test(n));
 const stripAnk=e=>/\s*\(skip if ankle hurts\)/i.test(e.n)?Object.assign({},e,{n:e.n.replace(/\s*\(skip if ankle hurts\)/ig,'')}):e;o.ex=(o.ex||[]).map(stripAnk);if(o.wu)o.wu=o.wu.map(stripAnk);
 if(k>='2026-12-09'&&DN[d.getDay()]==='Wed'){const wc=e=>e.n==='Rotational med-ball throws'?Object.assign({},e,{n:'Cable woodchop (fast, controlled)'}):e;o.ex=(o.ex||[]).map(wc);if(o.wu)o.wu=o.wu.map(wc)}
 return o}
+// ---- v13b: fixed target reps (no ranges). Only the reps text changes; exercise positions/order untouched ----
+const FIXR={'6-10':'8','8-10':'8','6-8':'8','45-60s':'60s','20-30s/side':'30s/side'};
+function fixReps(e){const r=FIXR[String(e.r)];return r?Object.assign({},e,{r}):e}
+function plan(d){const o=planRaw(d);const x=Object.assign({},o);x.ex=(o.ex||[]).map(fixReps);if(o.wu)x.wu=o.wu.map(fixReps);return x}
 function passDay(k){const o=tgPlan(k);return !!(o&&(o.off||o.opt))}
 // ---- v6: lifts, e1RM + suggestions ----
 const LIFTS=[
@@ -135,7 +139,10 @@ const LIFTS=[
 ['dbbench',/neutral-grip bench/i,'DB neutral-grip bench',{inc:5,ph:1}],
 ['rowmach',/supported row \(machine\)|row \(machine\)/i,'Chest-supported row (machine)',{inc:5,ph:1}],
 ['row',/supported row|cable row/i,'Chest-supported / cable row',{inc:5,ph:1}],
-['pulldown',/pulldown/i,'Lat pulldown',{inc:5}]];
+['pulldown',/pulldown/i,'Lat pulldown',{inc:5}],
+['woodchop',/woodchop/i,'Cable woodchop',{inc:5}],
+['pallof',/pallof/i,'Pallof press',{inc:5}],
+['calf',/calf raise/i,'Calf raises',{inc:5,bw:1}]];
 const TRAP_VARS=[{id:'trapbar',label:'Trap-bar deadlift',cue:'Default. Stand in the bar and push the floor away. Neutral handles are easier on the back and wrists.'},{id:'deadlift',label:'Conventional barbell deadlift',cue:'Start lighter than trap bar, since it\'s harder on the lower back. Bar over mid-foot, brace, push the floor away.'},{id:'dbdl',label:'DB deadlift (or one heavy DB/KB goblet-style)',cue:'If the right wrist complains, goblet-hold one DB or KB at the chest, or use straps. Hinge, keep the back flat.'},{id:'legpress',label:'Leg press',cue:'Feet mid-platform, full range without the lower back peeling up. A fine pivot if the bars are taken.'}];
 function liftOf(n,variant){if(variant&&/trap-bar/i.test(n||'')){const m=LIFTS.find(x=>x[0]===variant);if(m)return Object.assign({key:m[0],label:m[2]},m[3])}const m=LIFTS.find(x=>x[1].test(n));return m?Object.assign({key:m[0],label:m[2]},m[3]):null}
 const num=x=>{const m=String(x==null?'':x).match(/\d+(\.\d+)?/);return m?+m[0]:0};
@@ -153,7 +160,7 @@ const rr=repRange(e.r)||{lo:0,hi:0},ws=sets.filter(x=>x.w>0);let best=0,bw=0,br=
 (H[lf.key]=H[lf.key]||[]).push({k,name:e.n,s:e.s,lo:rr.lo,hi:rr.hi,sets,top:ws.length?Math.max(...ws.map(x=>x.w)):0,e1:best,bw,br,feel:le.feel||'',pain:!!le.pain,cal:!!o.cal})})});
 const snap={};Object.keys(H).forEach(key=>{const p=H[key].filter(x=>x.e1>0);if(p.length)snap[key]=p.map(x=>[x.k,Math.round(x.e1),x.bw,x.br])});S.e1rm=snap;
 return LCACHE=H}
-function suggest(e,k,o,variant){const lf=liftOf(e.n,variant),rr=repRange(e.r);if(!lf||!rr)return null;
+function suggest0(e,k,o,variant){const lf=liftOf(e.n,variant);e=fixReps(e);const rr=repRange(e.r);if(!lf||!rr)return null;
 const unit=lf.ph?'lb/hand':'lb',all=(liftHist()[lf.key]||[]).filter(x=>x.k<k),H=all.filter(x=>x.top>0),rng=rr.lo===rr.hi?rr.lo:rr.lo+'-'+rr.hi,res={};
 const lastTxt=x=>`Last (${md(x.k)}): ${x.sets.filter(y=>y.r>0).map(y=>(y.w>0?y.w:'BW')+'×'+y.r).join(', ')}${x.feel?' · '+x.feel:''}${x.pain?' · pain':''}`;
 const lastAny=all[all.length-1],lastWasBW=!!(lastAny&&!(lastAny.top>0));
@@ -173,23 +180,56 @@ if(lastWasBW){res.txt='Bodyweight';res.why='You logged bodyweight (0) last time.
 if(last.pain){w=last.top*0.9;why='⚠️ Pain flagged last time, so this is 10% lighter. Stop if pain goes over 3/10.';res.caution=1}
 else if(!(lf.start||lf.hinge)&& (last.cal||last.lo!==rr.lo||last.hi!==rr.hi)){const pc=pctFor(rr.lo,lf);w=last.e1*pc;why=`${Math.round(last.e1)} ${unit} est. 1RM × ${Math.round(pc*100)}% for ${rng} reps at RPE 7-8.`}
 else if((lf.hinge||lf.start)&& (last.cal||last.lo!==rr.lo||last.hi!==rr.hi)&&!lf.start){const pc=pctFor(rr.lo,lf);w=last.e1*pc;why=`${Math.round(last.e1)} ${unit} est. 1RM × ${Math.round(pc*100)}% for ${rng} reps at RPE 6-7.`}
-else{const hit=ws.length>=n&&ws.slice(-n).every(x=>x.r>=last.hi),miss=ws.length<n||ws.some(x=>x.r<last.lo);
-if(lf.hinge||lf.start){const ok=x=>{if(!x||x.pain||(x.feel!=='easy'&&x.feel!=='solid'))return false;const xws=x.sets.filter(z=>z.w>0),xn=Math.max(1,x.s||1);return xws.length>=xn&&xws.slice(-xn).every(z=>z.r>=x.hi)};
+else{const T=rr.lo,hit=ws.length>=n&&ws.slice(-n).every(x=>x.r>=T),miss=!hit;
+if(lf.hinge||lf.start){const ok=x=>{if(!x||x.pain||(x.feel!=='easy'&&x.feel!=='solid'))return false;const xws=x.sets.filter(z=>z.w>0),xn=Math.max(1,x.s||1);return xws.length>=xn&&xws.slice(-xn).every(z=>z.r>=rr.lo)};
 const ready=H.length>=2&&ok(H[H.length-2])&&ok(last);
 if(last.feel==='grinder'){w=last.top;why='That was a grinder. Repeat this weight. Never jump after a grinder on hinges.'}
-else if(lf.cap&&last.top>=lf.cap){w=lf.cap;why='You\'re at the '+lf.cap+' lb cap. Stay here and add reps or a slower lowering.'}
+else if(lf.cap&&last.top>=lf.cap){w=lf.cap;why='You\'re at the '+lf.cap+' lb cap. Stay here and keep the reps clean, or slow the lowering.'}
 else if(ready){w=last.top+5;why='You hit top reps as Easy or Solid two sessions in a row, so add 5 lb.'}
-else if(hit){w=last.top;why='Repeat this weight. This lift only goes up 5 lb after two Easy or Solid sessions in a row at the top reps.'}
-else if(miss){w=last.top;why='You missed some reps last time. Repeat this weight.'}
-else{w=last.top;why=`Repeat this weight and add reps until every set hits ${rr.hi}.`}}
-else if(hit&&last.feel!=='grinder'){w=last.top+lf.inc;why=`You hit ${last.hi} on every set last time, so add ${lf.inc} lb.`}
+else if(hit){w=last.top;why=`Repeat this weight. This lift only goes up 5 lb after two Easy or Solid sessions in a row with all ${T} reps.`}
+else if(miss){w=last.top;why=`You didn't get all ${T} reps on every set last time. Repeat this weight.`}}
+
+else if(hit&&(last.feel==='easy'||last.feel==='solid')){w=last.top+lf.inc;why=`You hit all ${T} reps on every set as ${last.feel==='easy'?'Easy':'Solid'} last time, so add ${lf.inc} lb.`}
+else if(hit&&last.feel!=='grinder'){w=last.top;why=`You hit all ${T} reps. Mark it Easy or Solid to move up ${lf.inc} lb next time; otherwise repeat this weight.`}
 else if(hit){w=last.top;why='You hit the reps but it was a grinder. Repeat this weight.'}
-else if(miss){w=last.top;why='You missed some reps last time. Repeat this weight.'}
-else{w=last.top;why=`Repeat this weight and add reps until every set hits ${rr.hi}.`}}
+else if(miss){w=last.top;why=`You didn't get all ${T} reps on every set last time. Repeat this weight.`}}
+
 if(lf.ham&&!last.pain){const lim=add(parse(k),-7),ref=[...H].reverse().find(x=>parse(x.k)<=lim)||H[0],cap=ref.top+5;if(w>cap){w=cap;why+=' Hamstring lifts go up 5 lb a week at most.'}}
 if(lf.cap&&w>lf.cap){w=lf.cap;why+=' Back extensions cap at '+lf.cap+' lb. From here, add reps or a slower lowering.'}
 if(parse(k)>=MAINT){const bt=Math.max(...H.map(x=>x.top));if(w>bt){w=bt;why+=' Ride season: hold at your best, no increases.'}}
 res.w=r5(w);res.txt=`Suggested: ${res.w} ${unit} × ${rng}`;res.why=why;res.last=lastTxt(last);return res}
+// ---- v13c: a weight for every lift, even with no history; leg curl guard ----
+const DEF={slcurl:50,slrdl:20,dbrdl:40,rdl:65,trapbar:65,dbdl:30,deadlift:65,goblet:30,squat:65,legpress:90,bss:15,stepup:15,ohp:15,incline:20,dbbench:20,rowmach:50,row:50,pulldown:50,woodchop:20,pallof:15};
+const DNW={goblet:'goblet',squat:'squat',legpress:'legpress',trapbar:'trapbar',deadlift:'deadlift',dbdl:'dbdl',rdl:'rdl',dbrdl:'rdl',slrdl:'slrdl'};
+function nbSource(key,k){const H=liftHist();let best=null;Object.keys(DNW).forEach(kk=>{if(kk===key)return;(H[kk]||[]).forEach(x=>{if(x.k<k&&x.top>0&&x.e1>0&&(!best||x.k>best.x.k))best={x,kk}})});return best}
+function relDefault(key,k,lf){const H=liftHist();
+ if(key==='deadlift'||key==='dbdl'){const t=(H.trapbar||[]).filter(x=>x.k<k&&x.top>0).slice(-1)[0];if(t)return {w:t.top*(key==='deadlift'?.85:.6),src:'trap bar '+t.top}}
+ if(key==='legpress'){const t=(H.trapbar||[]).filter(x=>x.k<k&&x.top>0).slice(-1)[0];if(t)return {w:t.top*1.5,src:'trap bar '+t.top}}
+ if(key==='squat'){const t=(H.goblet||[]).filter(x=>x.k<k&&x.top>0).slice(-1)[0];if(t)return {w:t.top*1.5,src:'goblet '+t.top}}
+ if(key==='rdl'||key==='dbrdl'){const t=(H.trapbar||[]).filter(x=>x.k<k&&x.top>0).slice(-1)[0];if(t)return {w:t.top*.6,src:'trap bar '+t.top}}
+ return null}
+function defaultFor(e,k,o,variant,lf,rr,unit,rng){const res={};const rnd=x=>Math.max(5,Math.floor(x/5)*5);
+ if(lf.bw){res.txt='Bodyweight';res.why='Bodyweight. Add reps or a slower lowering before holding weight.';return res}
+ if(lf.start){res.w=lf.start;res.txt=`Suggested: ${res.w} ${unit} × ${rng}`;res.why=`Start with a ${lf.start} lb plate or DB held at the chest. Log 0 if you want bodyweight. ${lf.cap?lf.cap+' lb is the max.':''}`.trim();return res}
+ let w=DEF[lf.key]||20,why='Conservative starting weight, picked so it should feel easy. If it feels heavy, go lighter.';
+ const rel=relDefault(lf.key,k,lf);if(rel){w=rel.w;why='Conservative starting weight based on your '+rel.src+' lb. If it feels heavy, go lighter.'}
+ res.w=rnd(w);res.txt=`Suggested: ${res.w} ${unit} × ${rng}`;res.why=why;res.dflt=1;return res}
+function suggest(e,k,o,variant){const r=suggest0(e,k,o,variant);if(!r)return r;
+ const lf=liftOf(e.n,variant);e=fixReps(e);const rr=repRange(e.r);if(!lf||!rr)return r;
+ const unit=lf.ph?'lb/hand':'lb',rng=String(rr.lo);
+ // no numeric target yet (calibration / first-time text) -> give a conservative weight instead of asking him to work it out
+ if(!(r.w>0)&&!/^Bodyweight/.test(r.txt||'')){const d=defaultFor(e,k,o,variant,lf,rr,unit,rng);if(d.w>0||/^Bodyweight/.test(d.txt||'')){d.last=r.last;return d}}
+ // leg curl: a set he logged himself at a much heavier weight than the plan (>=15% over target) that was hard means back off ~20%
+ if(lf.key==='slcurl'&&r.w>0){const H=(liftHist().slcurl||[]).filter(x=>x.k<k&&x.top>0);const last=H[H.length-1];
+  if(last){const planned=plannedW(e,last.k,variant);const hard=last.feel!=='easy';
+   if(planned&&last.top>=planned*1.15&&hard&&!last.pain&&!last.cal){const w=Math.max(5,Math.floor(last.top*0.8/5)*5);if(w<r.w){r.w=w;r.txt=`Suggested: ${w} ${unit} × ${rng}`;r.why=`Last time you used ${last.top} ${unit}, well above the planned ${planned}, and it was hard. Backing off about 20%. Keep the slow 3-second lowering.`;r.caution=1;r.last=r.last}}}
+  // he handled 65 x 8 at Solid in calibration, so don't drop the target below 65 unless pain was flagged or the last session was a grinder
+  if(r.w<65&&H.some(x=>x.top>=65&&x.br>=8&&x.feel!=='grinder'&&!x.pain)&&!(last&&(last.pain||last.feel==='grinder'))){r.w=65;r.txt=`Suggested: 65 ${unit} × ${rng}`;r.why='You have already done 65 lb × 8 or more without grinding, so the target stays at 65 lb rather than dropping. Keep the slow 3-second lowering.';r.caution=0}}
+ return r}
+const PCACHE={};
+function plannedW(e,k,variant){const key=k+'|'+e.n+'|'+(variant||'');if(key in PCACHE)return PCACHE[key];PCACHE[key]=null;let v=null;if(PD>6)return null;PD++;try{v=plannedW0(e,k,variant)}finally{PD--}PCACHE[key]=v;return v}
+let PD=0;
+function plannedW0(e,k,variant){let v=null;try{const o=plan(parse(k));const sg=suggest(e,k,o,variant);v=sg&&sg.w>0?sg.w:null}catch(x){}return v}
 function exList(o){if(o.soccer&&!S.cleared)return ALT;return o.ex}
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate());if(cur<START)cur=new Date(START);if(cur>END)cur=new Date(END);
 let view='day';const app=document.getElementById('app');
@@ -244,8 +284,8 @@ function rr0(r){return !!repRange(r)}
 function s_ok(k){return k>=ymd(new Date())}
 function pfCommit(k,i,s){const inp=app.querySelector(`.sets input[data-i="${i}"][data-s="${s}"][data-f="w"]`);if(!inp||inp.dataset.pf!=='1')return;const e=L(k).ex[i]||(L(k).ex[i]={});e.sets=e.sets||[];const x=e.sets[s]||(e.sets[s]={});if(x.w==null||x.w==='')x.w=inp.value;delete inp.dataset.pf;inp.classList.remove('pf')}
 function pfCommitAll(k,i){app.querySelectorAll(`.sets input[data-i="${i}"][data-f="w"][data-pf="1"]`).forEach(n=>{const s=+n.dataset.s;const r=app.querySelector(`.sets input[data-i="${i}"][data-s="${s}"][data-f="r"]`);if(r&&r.value!=='')pfCommit(k,i,s)})}
-function exHTML(e,i,le,o,k){const lf=liftOf(e.n,le.var),sg=lf?suggest(e,k,o,le.var):null,tg=lf?targetOf(e,i,le,o,k):null,rows=e.s+(o.cal&&lf&&!lf.bw&&!lf.start?2:0),wl=lf?(lf.ph?'lb/hand':'lb'):'Weight';
-let h=`<div class="ex ${le.c?'done':''}"><div class="exh"><div><b>${esc(e.n)}</b><div class="muted ws">${e.s} working set${e.s>1?'s':''} × ${esc(e.r)}</div>${lf&&rr0(e.r)&&!lf.bw&&!(tg&&tg.bw)?`<div class="wu1">${o.cal&&!lf.start?'Work-up: the 2 extra rows are lighter sets to find today’s weight.':'Warm-up (not logged): 1 light set first, then the working sets.'}</div>`:''}${e.note?`<div class="muted">${esc(e.note)}</div>`:''}${/trap-bar/i.test(e.n)?`<div class="tvarwrap"><div class="muted">If the trap bar is taken, pick what you used today. Each option has its own weight history.</div><select class="tvar" data-i="${i}">${TRAP_VARS.map(v=>`<option value="${v.id}" ${(le.var||'trapbar')===v.id?'selected':''}>${esc(v.label)}</option>`).join('')}</select><div class="muted">${esc((TRAP_VARS.find(v=>v.id===(le.var||'trapbar'))||TRAP_VARS[0]).cue)}</div></div>`:''}<button class="howb" data-h="${i}">▶ How to</button>${tbtn('m',i,e.n,e.s,e.r)}</div><input type="checkbox" class="chk" data-i="${i}" ${le.c?'checked':''}></div>`;
+function exHTML(e,i,le,o,k){const lf=liftOf(e.n,le.var),sg=lf?suggest(e,k,o,le.var):null,tg=lf?targetOf(e,i,le,o,k):null,rows=Math.max(e.s,(le.sets||[]).length),wl=lf?(lf.ph?'lb/hand':'lb'):'Weight';
+let h=`<div class="ex ${le.c?'done':''}"><div class="exh"><div><b>${esc(e.n)}</b><div class="muted ws">${e.s} working set${e.s>1?'s':''} × ${esc(e.r)}${tg&&tg.w?` @ ${tg.w} ${lf.ph?'lb/hand':'lb'}`:''}</div>${lf&&rr0(e.r)&&!lf.bw&&!(tg&&tg.bw)?`<div class="wu1">${o.cal&&!lf.start?'Work-up: the 2 extra rows are lighter sets to find today’s weight.':'Warm-up (not logged): 1 light set first, then the working sets.'}</div>`:''}${e.note?`<div class="muted">${esc(e.note)}</div>`:''}${/trap-bar/i.test(e.n)?`<div class="tvarwrap"><div class="muted">If the trap bar is taken, pick what you used today. Each option has its own weight history.</div><select class="tvar" data-i="${i}">${TRAP_VARS.map(v=>`<option value="${v.id}" ${(le.var||'trapbar')===v.id?'selected':''}>${esc(v.label)}</option>`).join('')}</select><div class="muted">${esc((TRAP_VARS.find(v=>v.id===(le.var||'trapbar'))||TRAP_VARS[0]).cue)}</div></div>`:''}<button class="howb" data-h="${i}">▶ How to</button>${tbtn('m',i,e.n,e.s,e.r)}</div><input type="checkbox" class="chk" data-i="${i}" ${le.c?'checked':''}></div>`;
 const cueN=(/trap-bar/i.test(e.n)&&le.var&&le.var!=='trapbar'&&(TRAP_VARS.find(v=>v.id===le.var)||{}).label)||e.n;const c=cue(cueN);h+=`<div class="how" id="how${i}" hidden>${howInner(cueN,c[1],c[2])}${tgtDetail(tg)}</div>`;
 h+=tgtHTML(tg);
 h+=`<div class="sets"><span class="muted">Set</span><span class="muted">${wl}</span><span class="muted">Reps/Time</span>`;
