@@ -129,7 +129,7 @@ const LIFTS=[
 ['deadlift',/conventional|barbell deadlift|\bdeadlift\b/i,'Conventional deadlift',{inc:5,ham:1,hinge:1}],
 ['goblet',/^goblet squat/i,'Goblet squat',{inc:5}],
 ['squat',/back squat/i,'Back squat (or goblet)',{inc:10}],
-['legpress',/leg press/i,'Leg press',{inc:10}],
+['legpress',/leg press/i,'Seated cable leg press',{inc:10}],
 ['bss',/bulgarian/i,'Bulgarian split squat',{inc:5,ph:1}],
 ['stepup',/step-up/i,'Step-ups',{inc:5,ph:1}],
 ['latlunge',/lateral lunge|side lunge/i,'Lateral lunge',{inc:5,bw:1}],
@@ -146,7 +146,8 @@ const LIFTS=[
 ['rowcable',/$^/,'Seated cable row',{inc:5}],
 ['rowdb',/$^/,'Chest-supported DB row',{inc:5,ph:1}],
 ['pulldownmach',/$^/,'Lat pulldown machine (per hand)',{inc:5,ph:1}],
-['pulldown1',/$^/,'Single-arm cable pulldown',{inc:5,ph:1}]];
+['pulldown1',/$^/,'Single-arm cable pulldown',{inc:5,ph:1}],
+['legpress45',/$^/,'45° plate leg press (plates only)',{inc:10}]];
 // ---- v14: per-log machine pickers for the row and lat pulldown (same pattern as trap bar le.var) ----
 const EX_VARS={
  rowmach:{dflt:'rowmach',hint:'If the chest-supported row machine is taken, pick what you used today. Each machine keeps its own weights and history.',vars:[
@@ -159,7 +160,7 @@ const EX_VARS={
   {id:'pulldown1',label:'Single-arm cable pulldown · per hand',cue:['Kneel or sit facing a high cable, one handle in one hand, neutral grip','Pull the elbow down toward your hip','Same reps on both arms. Weight is per hand'],q:'single arm cable lat pulldown'}]}};
 function varGroup(n){const m=LIFTS.find(x=>x[1].test(n||''));return m&&EX_VARS[m[0]]?m[0]:null}
 function varOf(n,variant){const g=varGroup(n);if(!g)return null;const G=EX_VARS[g];return G.vars.find(v=>v.id===variant)||G.vars[0]}
-const TRAP_VARS=[{id:'trapbar',label:'Trap-bar deadlift',cue:'Default. Stand in the bar and push the floor away. Neutral handles are easier on the back and wrists.'},{id:'deadlift',label:'Conventional barbell deadlift',cue:'Start lighter than trap bar, since it\'s harder on the lower back. Bar over mid-foot, brace, push the floor away.'},{id:'dbdl',label:'DB deadlift (or one heavy DB/KB goblet-style)',cue:'If the right wrist complains, goblet-hold one DB or KB at the chest, or use straps. Hinge, keep the back flat.'},{id:'legpress',label:'Leg press',cue:'Feet mid-platform, full range without the lower back peeling up. A fine pivot if the bars are taken.'}];
+const TRAP_VARS=[{id:'trapbar',label:'Trap-bar deadlift',cue:'Default. Stand in the bar and push the floor away. Neutral handles are easier on the back and wrists.'},{id:'deadlift',label:'Conventional barbell deadlift',cue:'Start lighter than trap bar, since it\'s harder on the lower back. Bar over mid-foot, brace, push the floor away.'},{id:'dbdl',label:'DB deadlift (or one heavy DB/KB goblet-style)',cue:'If the right wrist complains, goblet-hold one DB or KB at the chest, or use straps. Hinge, keep the back flat.'},{id:'legpress',label:'Seated cable leg press',cue:'The seated cable / pin-loaded leg press. Total weight on the stack. Feet mid-platform, full range without the lower back peeling up.'},{id:'legpress45',label:'45° plate leg press (plates only)',cue:'The angled sled you push up. Log just the plates you add. Feet shoulder-width in the middle of the pad, lower with control, don’t lock the knees hard at the top.'}];
 function liftOf(n,variant){if(variant&&/trap-bar/i.test(n||'')){const m=LIFTS.find(x=>x[0]===variant);if(m)return Object.assign({key:m[0],label:m[2]},m[3])}
 if(variant){const v=varOf(n,variant);if(v){const m=LIFTS.find(x=>x[0]===v.id);if(m)return Object.assign({key:m[0],label:m[2]},m[3])}}const m=LIFTS.find(x=>x[1].test(n));return m?Object.assign({key:m[0],label:m[2]},m[3]):null}
 const num=x=>{const m=String(x==null?'':x).match(/\d+(\.\d+)?/);return m?+m[0]:0};
@@ -217,8 +218,8 @@ if(lf.cap&&w>lf.cap){w=lf.cap;why+=' Back extensions cap at '+lf.cap+' lb. From 
 if(parse(k)>=MAINT){const bt=Math.max(...H.map(x=>x.top));if(w>bt){w=bt;why+=' Ride season: hold at your best, no increases.'}}
 res.w=rndInc(w,lf.inc);if(last.pain&&lf.inc===2.5&&res.w>=last.top)res.w=Math.max(2.5,last.top-2.5);res.txt=`Suggested: ${res.w} ${unit} × ${rng}`;res.why=why;res.last=lastTxt(last);return res}
 // ---- v13c: a weight for every lift, even with no history; leg curl guard ----
-const DEF={slcurl:50,slrdl:20,dbrdl:40,rdl:65,trapbar:65,dbdl:30,deadlift:65,goblet:30,squat:65,legpress:90,bss:15,stepup:15,ohp:15,incline:20,dbbench:20,rowmach:50,row:50,pulldown:50,woodchop:12.5,pallof:12.5,rowcable:65,rowdb:25,pulldownmach:25,pulldown1:25};
-const DNW={goblet:'goblet',squat:'squat',legpress:'legpress',trapbar:'trapbar',deadlift:'deadlift',dbdl:'dbdl',rdl:'rdl',dbrdl:'rdl',slrdl:'slrdl'};
+const DEF={slcurl:50,slrdl:20,dbrdl:40,rdl:65,trapbar:65,dbdl:30,deadlift:65,goblet:30,squat:65,legpress:90,legpress45:140,bss:15,stepup:15,ohp:15,incline:20,dbbench:20,rowmach:50,row:50,pulldown:50,woodchop:12.5,pallof:12.5,rowcable:65,rowdb:25,pulldownmach:25,pulldown1:25};
+const DNW={goblet:'goblet',squat:'squat',legpress:'legpress',legpress45:'legpress45',trapbar:'trapbar',deadlift:'deadlift',dbdl:'dbdl',rdl:'rdl',dbrdl:'rdl',slrdl:'slrdl'};
 function nbSource(key,k){const H=liftHist();let best=null;Object.keys(DNW).forEach(kk=>{if(kk===key)return;(H[kk]||[]).forEach(x=>{if(x.k<k&&x.top>0&&x.e1>0&&(!best||x.k>best.x.k))best={x,kk}})});return best}
 function relDefault(key,k,lf){const H=liftHist();
  if(key==='deadlift'||key==='dbdl'){const t=(H.trapbar||[]).filter(x=>x.k<k&&x.top>0).slice(-1)[0];if(t)return {w:t.top*(key==='deadlift'?.85:.6),src:'trap bar '+t.top}}
@@ -380,6 +381,8 @@ const CUES=[
 ['trap-bar',['Stand centered and push hips back to the handles','Brace hard, chest up, push the floor away','Lock out with glutes and don\'t lean back. Stop if form changes or it feels scary'],'trap bar deadlift'],
 ['goblet squat',['Hold DB at chest, elbows down','Sit between the hips, knees track over toes','Chest tall, full foot pressure'],'goblet squat'],
 ['bulgarian',['Rear foot on bench, front foot far enough out','Drop the back knee straight down, drive through the front heel','Don\'t hang DBs at your sides if the wrist hurts: goblet-hold one DB, use a bar or safety bar, straps, or bodyweight'],'bulgarian split squat'],
+['45° plate leg press',['Log just the plates you add (not the sled weight)','Feet shoulder-width in the middle of the pad','Lower with control without your low back peeling off the seat','Don’t lock your knees hard at the top'],'45 degree leg press'],
+['seated cable leg press',['Seated cable / pin-loaded leg press: log the total weight on the stack','Feet mid-platform, about shoulder-width','Lower with control without your low back peeling off the seat','Don’t lock your knees hard at the top'],'seated leg press machine'],
 ['squat',['Brace, bar on the upper back','Hips and knees break together, knees out','Drive up through mid-foot, chest tall'],'back squat'],
 ['step-up',['Whole foot on the box','Drive through the top leg, don\'t push off the back foot, lower under control','If you add load, goblet-hold, bar on the back, straps, or bodyweight if the wrist hurts'],'goblet step up'],
 ['side lunge',['Wide stance, sit back into one hip','Other leg straight, toes forward','Push back to center. If you add load, goblet-hold, bar on the back, straps, or bodyweight if the wrist hurts'],'lateral lunge'],
