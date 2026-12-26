@@ -111,6 +111,15 @@ if(k>='2026-11-25'){o.ex=(o.ex||[]).map(renameFwd);if(o.wu)o.wu=o.wu.map(renameF
 o.notes=o.notes.filter(n=>!/ankle|wrist/i.test(n));
 const stripAnk=e=>/\s*\(skip if ankle hurts\)/i.test(e.n)?Object.assign({},e,{n:e.n.replace(/\s*\(skip if ankle hurts\)/ig,'')}):e;o.ex=(o.ex||[]).map(stripAnk);if(o.wu)o.wu=o.wu.map(stripAnk);
 if(k>='2026-12-09'&&DN[d.getDay()]==='Wed'){const wc=e=>e.n==='Rotational med-ball throws'?Object.assign({},e,{n:'Cable woodchop (fast, controlled)'}):e;o.ex=(o.ex||[]).map(wc);if(o.wu)o.wu=o.wu.map(wc)}
+// ---- v16: running plan from Sat Dec 26, 2026. In-place swaps and one append at the end; nothing before Dec 26 changes ----
+if(k>='2026-12-26'){const dn=DN[d.getDay()];
+ if((dn==='Mon'||dn==='Fri')&&o.wu&&o.wu.length&&/bike|cardio|rower/i.test(o.wu[0].n))o.wu[0]=E('Easy jog',1,'5 min');
+ if(dn==='Wed'&&!o.rest&&Array.isArray(o.ex)&&!o.ex.some(e=>/run finisher/i.test(e.n)))o.ex=[...o.ex,E('Easy jog / run finisher',1,'10-15 min')];
+ if(dn==='Sat'&&!o.bench&&Array.isArray(o.ex)){const ci=o.ex.findIndex(e=>/^Long easy cardio/i.test(e.n));
+  if(ci>=0){const ride=o.ex.some(e=>/^Pre-ride warm-up/i.test(e.n));o.ex=o.ex.map((e,j)=>j===ci?E(ride?'Easy morning run (or bike / walk-jog)':'Easy morning run (or walk/jog)',1,'15-20 min'):e);
+   o.notes=o.notes.filter(n=>!/^Hike, bike, swim or incline walk/i.test(n));
+   o.notes.unshift('🏃 Easy morning run, 15-20 min at a conversational pace. Keep it extra easy: it’s the morning after Friday’s Mountain Legs. If your legs feel heavy, swap to the bike or an incline walk.');
+   o.t='Easy Morning Run'}}}
 return o}
 // ---- v13b: fixed target reps (no ranges). Only the reps text changes; exercise positions/order untouched ----
 const FIXR={'6-10':'8','8-10':'8','6-8':'8','45-60s':'60s','20-30s/side':'30s/side'};
@@ -405,6 +414,9 @@ const CUES=[
 ['mobility',['90/90 hip switches','Gentle hamstring flossing, no deep stretch','T-spine open-books 8/side'],'hip and thoracic mobility routine'],
 ['jump rope',['Small hops on the balls of the feet','Turn the rope with your wrists and keep elbows in','Stay light and relaxed'],'jump rope basics'],
 ['swim',['Easy, steady effort','Mix strokes; pull buoy if kicking irritates','Can talk-ish pace'],'swimming technique freestyle'],
+['run finisher',['Easy conversational pace: you should be able to talk in full sentences','10-15 min after your Wednesday lifts, relaxed and smooth','Stop if your hamstring or ankle complains'],'easy jog treadmill'],
+['easy morning run',['Easy conversational pace, 15-20 min. Walk breaks are fine','Keep it extra easy the morning after Mountain Legs','Legs heavy? Bike or incline walk instead. Stop if your hamstring or ankle complains'],'easy run conversational pace'],
+['easy jog',['Warm-up jog, 5 min, easy conversational pace','Relaxed stride, land softly','Stop if your hamstring or ankle complains'],'easy jog warm up'],
 ['benchmark',['Pick the 12-min bike effort or the 1.5-mile run','Steady hard effort, not an all-out sprint','Log distance, time and average heart rate'],'12 minute bike time trial'],
 ['talk-pace',['Easy, steady effort you can talk through','Hike, bike, swim or incline walk','If the hamstring talks, stay on the bike or in the pool'],'easy talk pace cardio'],
 ['bike',['Seat height: slight knee bend at bottom','Low resistance, smooth cadence','Back off if the hamstring talks'],'stationary bike setup'],
