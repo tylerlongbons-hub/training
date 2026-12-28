@@ -120,6 +120,8 @@ if(k>='2026-12-26'){const dn=DN[d.getDay()];
    o.notes=o.notes.filter(n=>!/^Hike, bike, swim or incline walk/i.test(n));
    o.notes.unshift('🏃 Easy morning run, 15-20 min at a conversational pace. Keep it extra easy: it’s the morning after Friday’s Mountain Legs. If your legs feel heavy, swap to the bike or an incline walk.');
    o.t='Easy Morning Run'}}}
+// ---- v17: goblet-hold step-ups and lateral lunges from Mon Dec 28, 2026. Renamed in place; nothing before Dec 28 changes ----
+if(k>='2026-12-28'&&Array.isArray(o.ex)){const gb=e=>e.n==='Step-ups'?Object.assign({},e,{n:'Step-ups (goblet hold)'}):e.n==='Lateral lunges'?Object.assign({},e,{n:'Lateral lunges (goblet hold)'}):e;o.ex=o.ex.map(gb)}
 return o}
 // ---- v13b: fixed target reps (no ranges). Only the reps text changes; exercise positions/order untouched ----
 const FIXR={'6-10':'8','8-10':'8','6-8':'8','45-60s':'60s','20-30s/side':'30s/side'};
@@ -140,8 +142,10 @@ const LIFTS=[
 ['squat',/back squat/i,'Back squat (or goblet)',{inc:10}],
 ['legpress',/leg press/i,'Seated cable leg press',{inc:10}],
 ['bss',/bulgarian/i,'Bulgarian split squat',{inc:5,ph:1}],
+['stepupgob',/step-ups \(goblet hold\)/i,'Step-ups (goblet hold)',{inc:5}],
 ['stepup',/step-up/i,'Step-ups',{inc:5,ph:1}],
-['latlunge',/lateral lunge|side lunge/i,'Lateral lunge',{inc:5,bw:1}],
+['latlunge',/lateral lunges \(goblet hold\)/i,'Lateral lunges (goblet hold)',{inc:5}],
+['latlungebw',/lateral lunge|side lunge/i,'Lateral lunge',{inc:5,bw:1}],
 ['revlunge',/reverse lunge/i,'Reverse lunge',{inc:5,ph:1,bw:1}],
 ['ohp',/shoulder press/i,'Seated DB shoulder press',{inc:5,ph:1}],
 ['incline',/incline dumbbell press/i,'Incline DB press',{inc:5,ph:1}],
@@ -225,9 +229,9 @@ else if(miss){w=last.top;why=`You didn't get all ${T} reps on every set last tim
 if(lf.ham&&!last.pain){const lim=add(parse(k),-7),ref=[...H].reverse().find(x=>parse(x.k)<=lim)||H[0],cap=ref.top+5;if(w>cap){w=cap;why+=' Hamstring lifts go up 5 lb a week at most.'}}
 if(lf.cap&&w>lf.cap){w=lf.cap;why+=' Back extensions cap at '+lf.cap+' lb. From here, add reps or a slower lowering.'}
 if(parse(k)>=MAINT){const bt=Math.max(...H.map(x=>x.top));if(w>bt){w=bt;why+=' Ride season: hold at your best, no increases.'}}
-res.w=rndInc(w,lf.inc);if(last.pain&&lf.inc===2.5&&res.w>=last.top)res.w=Math.max(2.5,last.top-2.5);res.txt=`Suggested: ${res.w} ${unit} × ${rng}`;res.why=why;res.last=lastTxt(last);return res}
+res.w=rndInc(w,lf.inc);if(last.pain&&lf.inc===2.5&&res.w>=last.top)res.w=Math.max(2.5,last.top-2.5);if(last.pain&&lf.inc!==2.5&&k>='2026-12-28'&&res.w>=last.top)res.w=Math.max(5,last.top-5);res.txt=`Suggested: ${res.w} ${unit} × ${rng}`;res.why=why;res.last=lastTxt(last);return res}
 // ---- v13c: a weight for every lift, even with no history; leg curl guard ----
-const DEF={slcurl:50,slrdl:20,dbrdl:40,rdl:65,trapbar:65,dbdl:30,deadlift:65,goblet:30,squat:65,legpress:90,legpress45:140,bss:15,stepup:15,ohp:15,incline:20,dbbench:20,rowmach:50,row:50,pulldown:50,woodchop:12.5,pallof:12.5,rowcable:65,rowdb:25,pulldownmach:25,pulldown1:25};
+const DEF={slcurl:50,slrdl:20,dbrdl:40,rdl:65,trapbar:65,dbdl:30,deadlift:65,goblet:30,squat:65,legpress:90,legpress45:140,bss:15,stepup:15,stepupgob:20,latlunge:15,ohp:15,incline:20,dbbench:20,rowmach:50,row:50,pulldown:50,woodchop:12.5,pallof:12.5,rowcable:65,rowdb:25,pulldownmach:25,pulldown1:25};
 const DNW={goblet:'goblet',squat:'squat',legpress:'legpress',legpress45:'legpress45',trapbar:'trapbar',deadlift:'deadlift',dbdl:'dbdl',rdl:'rdl',dbrdl:'rdl',slrdl:'slrdl'};
 function nbSource(key,k){const H=liftHist();let best=null;Object.keys(DNW).forEach(kk=>{if(kk===key)return;(H[kk]||[]).forEach(x=>{if(x.k<k&&x.top>0&&x.e1>0&&(!best||x.k>best.x.k))best={x,kk}})});return best}
 function relDefault(key,k,lf){const H=liftHist();
@@ -373,14 +377,14 @@ const CUES=[
 ['glute bridge',['Heels close, drive hips up','Squeeze glutes at top','Ribs down, no back arch'],'glute bridge'],
 ['leg curl',['Lie face-down or sit on the leg curl machine, pad just above the heels','Curl the pad in, pause, then lower for 3 seconds. No swinging','Seated or lying is fine. Stop if the hamstring or knee complains'],'lying leg curl machine'],
 ['curl',['Heels on sliders or a stability ball, hips up in a bridge','Curl heels in without dropping the hips','Take 3-4 seconds to slide back out. No sliders or ball? Use a leg curl machine: 1 second up, 3 seconds down'],'stability ball hamstring curl'],
-['single-leg rdl',['Soft knee on the standing leg, hinge at the hip','Other leg reaches back, hips square, back flat','DB stays close to the standing leg; hold the end 1 sec'],'single leg romanian deadlift'],
+['single-leg rdl',['Soft knee on the standing leg, hinge at the hip','Other leg reaches back, hips square, back flat','Hold one KB or DB in the opposite hand from your working leg, close to the standing leg; hold the end 1 sec','Balance: lightly touch a rack or bench with your free hand, or keep your back toe lightly on the floor as a kickstand','Wrist irritated? Use a lifting strap'],'single leg romanian deadlift'],
 ['back squat or goblet',['Pick back squat or goblet squat, whichever feels better on your back and wrist','Brace, sit down between the hips, knees out','Drive up through mid-foot, chest tall'],'back squat or goblet squat'],
 ['skater',['Jump sideways off one leg and stick the landing for 2 sec','Knee over toe, hips back, quiet and soft','Then hop back. Think snowboard landing, not bouncing'],'skater hop landing'],
 ['depth drop',['Step off a low box — don\'t jump up and off','Land softly on both feet, hips back, absorb and HOLD','No rebound jump. Quiet landing is the goal'],'depth drop landing'],
 ['a-skip',['Skip with a high knee and a quick, light rhythm','Strike mid-foot under your hip','Stay tall and springy, 15m and walk back'],'a skip running drill'],
 ['leg swing',['Hold a rack, swing one leg front to back 10 times','Then side to side 10 times','Loose hips, don\'t lean or force the range'],'standing leg swings'],
 ['walking lunge',['Step forward, both knees ~90°, front heel down','Push through the front heel into the next step','Torso tall. If you add load, goblet-hold one DB or use straps — don\'t hang DBs at your sides'],'walking lunge'],
-['lateral lunge',['Wide stance, sit back into one hip','Other leg straight, toes forward','Push back to center. If you add load, goblet-hold, bar on the back, straps, or bodyweight if the wrist hurts'],'lateral lunge'],
+['lateral lunge',['Hold one DB or KB goblet-style at your chest','Step wide to the side, toes forward','Sit hips back into the working leg, trail leg straight','Drive back to center'],'lateral lunge'],
 ['foam roll',['Slow passes, pause on tight spots','Quads, calves, outer hip, then gentle mobility','Don\'t roll the hurt hamstring hard'],'foam roll quads calves'],
 ['unstable',['Soft knee on a pad or BOSU, hips level','Eyes forward; hold the edge if you need to','Progress from two feet near it, then one foot'],'single leg balance bosu pad'],
 ['rdl',['Soft knees, push hips back and keep your back flat','Bar or DBs stay close to the legs','Stop when the hamstrings are stretched, then drive hips forward'],'romanian deadlift'],
@@ -393,7 +397,7 @@ const CUES=[
 ['45° plate leg press',['Log just the plates you add (not the sled weight)','Feet shoulder-width in the middle of the pad','Lower with control without your low back peeling off the seat','Don’t lock your knees hard at the top'],'45 degree leg press'],
 ['seated cable leg press',['Seated cable / pin-loaded leg press: log the total weight on the stack','Feet mid-platform, about shoulder-width','Lower with control without your low back peeling off the seat','Don’t lock your knees hard at the top'],'seated leg press machine'],
 ['squat',['Brace, bar on the upper back','Hips and knees break together, knees out','Drive up through mid-foot, chest tall'],'back squat'],
-['step-up',['Whole foot on the box','Drive through the top leg, don\'t push off the back foot, lower under control','If you add load, goblet-hold, bar on the back, straps, or bodyweight if the wrist hurts'],'goblet step up'],
+['step-up',['Hold one DB or KB goblet-style at your chest (keeps the wrists unloaded)','Whole foot on the box, drive through the front heel to stand tall','Control the step down without pushing off the back foot'],'goblet step up'],
 ['side lunge',['Wide stance, sit back into one hip','Other leg straight, toes forward','Push back to center. If you add load, goblet-hold, bar on the back, straps, or bodyweight if the wrist hurts'],'lateral lunge'],
 ['calf',['Full range: deep stretch at bottom','Rise high, pause','Lower slowly over 3 sec'],'slow eccentric calf raise'],
 ['dead bug',['Low back pressed to floor','Extend opposite arm/leg slowly','Exhale as you reach'],'dead bug exercise'],
@@ -405,8 +409,8 @@ const CUES=[
 ['supported row',['Chest on the pad, neutral grip if the machine allows it','Pull elbows to hips, squeeze shoulder blades','Lower slowly. This is the chest-supported row machine, not the cable row'],'chest supported row machine'],
 ['pulldown',['Neutral grip handle','Pull to upper chest, elbows down','Don\'t lean way back'],'neutral grip lat pulldown'],
 ['incline dumbbell press',['Incline bench ~30–45°, wrists straight over elbows','Lower to upper chest with control','Press up; soft elbows at the top, no hard lockout'],'incline dumbbell press'],
-['lateral bound',['Jump sideways off one leg','Stick the landing on the other leg, knee over toe','Hold 1 sec, then bound back'],'lateral bounds skater jumps'],
-['box jump',['Swing arms, jump up','Land softly, whole foot, hips back','Step down, don\'t jump down'],'box jump'],
+['lateral bound',['Jump sideways off one leg','Stick the landing on the other leg, knee over toe','Keep reps low (6/side) for quality','To make it harder: jump farther side-to-side and stick every landing completely still for 2 full seconds'],'lateral bounds skater jumps'],
+['box jump',['Swing arms, jump up explosively','Land silently in an athletic stance, whole foot, hips back','Keep reps low (5) for power and crisp landings','Feels easy? Use a slightly taller box','Step down every rep, don\'t jump down'],'box jump'],
 ['wall sit',['Back flat on wall','Knees ~90°, over ankles','Breathe; think tuck position'],'wall sit'],
 ['balance',['Stand on one leg, slight knee bend','Eyes forward; progress to eyes closed or pad','Keep hips level'],'single leg balance exercise'],
 ['woodchop',['Stand side-on to the cable, pulley high, both hands on the handle with a relaxed grip','Rotate from the hips and pivot the back foot','Move explosively but under control, and keep it light (easy on the right wrist)'],'standing cable wood chop'],
